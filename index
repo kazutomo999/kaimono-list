@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>パッと買い物メモ</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ff7043">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      --primary: #ff7043;
+      --primary-dark: #f4511e;
+      --bg: #fdfaf6;
+      --card: #ffffff;
+      --text: #333333;
+      --sub: #757575;
+      --danger: #e53935;
+      --warning: #fb8c00;
+      --success: #43a047;
+      --gold: #ef6c00;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0 0 80px 0;
+      font-size: 16px;
+    }
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+      gap: 6px;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .header-btn {
+      font-size: 0.75rem;
+      background: rgba(255,255,255,0.25);
+      padding: 5px 9px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      border: none;
+      color: white;
+      font-weight: bold;
+    }
+
+    /* ポイント倍率スーパー候補カード */
+    #point-store-card {
+      background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
+      border: 1px solid #ffd54f;
+      margin: 10px 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .point-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .point-card-title {
+      font-weight: bold;
+      font-size: 0.9rem;
+      color: #e65100;
+    }
+    .point-controls {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .day-select {
+      font-size: 0.78rem;
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 1px solid #ffb300;
+      background: white;
+      color: #333;
+      font-weight: bold;
+    }
+    .btn-edit-point {
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #ff8f00;
+      background: #fff3e0;
+      color: #e65100;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .candidate-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .candidate-pill {
+      background: white;
+      border: 1px solid #ffcc80;
+      border-radius: 16px;
+      padding: 4px 10px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      color: #4e342e;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .candidate-pill.top-pick {
+      border: 2px solid #ef6c00;
+      background: #fffde7;
+      color: #bf360c;
+    }
+    .mult-badge {
+      background: var(--gold);
+      color: white;
+      border-radius: 10px;
+      padding: 1px 6px;
+      font-size: 0.74rem;
+    }
+    .point-sub-note {
+      font-size: 0.78rem;
+      color: #5d4037;
+      margin-top: 7px;
+      line-height: 1.4;
+    }
+
+    /* 賞味期限アラート */
+    #expiry-alert-box {
+      background: #fff3e0;
+      border-left: 5px solid var(--warning);
+      margin: 10px 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+    #expiry-alert-box.danger {
+      background: #ffebee;
+      border-left-color: var(--danger);
+    }
+    .alert-title { font-weight: bold; font-size: 0.95rem; margin-bottom: 4px; color: #d84315; }
+    .alert-list { margin: 0; padding-left: 18px; font-size: 0.9rem; }
+
+    /* クイック入力エリア */
+    .input-panel {
+      background: var(--card);
+      padding: 12px;
+      margin: 10px 12px;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    #item-input {
+      flex: 1;
+      font-size: 1.1rem;
+      padding: 12px;
+      border: 2px solid #ffccbc;
+      border-radius: 10px;
+      outline: none;
+    }
+    #item-input:focus { border-color: var(--primary); }
+    .btn-add {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 0 18px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-add:active { background: var(--primary-dark); transform: scale(0.97); }
+
+    /* 自動訂正候補バー */
+    #suggestion-bar {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #e3f2fd;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .btn-fix {
+      background: #1976d2;
+      color: white;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* オプション行 */
+    .sub-controls {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    select, .btn-camera, .btn-date {
+      font-size: 0.9rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      background: #fafafa;
+      color: var(--text);
+    }
+    .btn-camera {
+      background: #e8f5e9;
+      border-color: #a5d6a7;
+      color: #2e7d32;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+    }
+
+    /* ワンタップ履歴・定番チップ */
+    .quick-chips-area {
+      margin: 8px 12px;
+    }
+    .section-label {
+      font-size: 0.8rem;
+      color: var(--sub);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .chips-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .chips-scroll::-webkit-scrollbar { display: none; }
+    .chip {
+      background: white;
+      border: 1px solid #ffccbc;
+      color: #e64a19;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .chip:active { background: #fbe9e7; }
+
+    /* タブ切り替え */
+    .tabs {
+      display: flex;
+      margin: 12px 12px 0;
+      background: #eee;
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px 4px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--sub);
+    }
+    .tab.active {
+      background: white;
+      color: var(--primary-dark);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+
+    /* 買い物リスト表示 */
+    .list-container { margin: 10px 12px; }
+    .category-group {
+      background: var(--card);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .category-header {
+      background: #fff3e0;
+      padding: 6px 12px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      color: #e65100;
+      display: flex;
+      justify-content: space-between;
+    }
+    .memo-item {
+      display: flex;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid #f0f0f0;
+      gap: 10px;
+    }
+    .memo-item:last-child { border-bottom: none; }
+    .memo-item.checked { opacity: 0.5; background: #fafafa; }
+    .memo-item.checked .item-name { text-decoration: line-through; }
+    .check-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      font-weight: bold;
+      color: white;
+    }
+    .memo-item.checked .check-circle {
+      background: var(--success);
+      border-color: var(--success);
+    }
+    .item-body { flex: 1; cursor: pointer; }
+    .item-name { font-size: 1.05rem; font-weight: 500; }
+    .item-meta { font-size: 0.78rem; color: var(--sub); margin-top: 2px; display: flex; gap: 8px; }
+    .expiry-tag {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #e0f2f1;
+      color: #00695c;
+      font-weight: bold;
+    }
+    .expiry-tag.soon { background: #ffe0b2; color: #e65100; }
+    .expiry-tag.expired { background: #ffcdd2; color: #c62828; }
+
+    .btn-del {
+      background: none;
+      border: none;
+      color: #bbb;
+      font-size: 1.2rem;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    /* 写真メモ一覧 */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .photo-card {
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      position: relative;
+    }
+    .photo-card img {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      display: block;
+      cursor: pointer;
+    }
+    .photo-footer {
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      color: var(--sub);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* モーダル */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-content {
+      background: white;
+      border-radius: 14px;
+      padding: 16px;
+      max-width: 450px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-content img { width: 100%; border-radius: 8px; }
+    .empty-msg {
+      text-align: center;
+      color: var(--sub);
+      padding: 30px 10px;
+      font-size: 0.95rem;
+    }
+    .store-edit-box {
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+    .store-edit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .store-edit-name { font-weight: bold; color: #333; font-size: 0.95rem; }
+    .day-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-size: 0.75rem;
+    }
+    .day-grid select { padding: 4px 1px; font-size: 0.75rem; width: 100%; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🛒 パッと買い物メモ</h1>
+  <div class="header-actions">
+    <button class="header-btn" onclick="openPointModal()">🏆 倍率設定</button>
+    <button class="header-btn" id="sync-status" onclick="openSyncModal()">📱 端末保存</button>
+  </div>
+</header>
+
+<!-- ポイント倍率スーパー候補 -->
+<div id="point-store-card">
+  <div class="point-card-top">
+    <span class="point-card-title">🏆 ポイント倍率が高いスーパー候補</span>
+    <div class="point-controls">
+      <select id="day-filter-select" class="day-select" onchange="renderPointCandidates()">
+        <option value="auto">今日</option>
+        <option value="1">月曜</option>
+        <option value="2">火曜</option>
+        <option value="3">水曜</option>
+        <option value="4">木曜</option>
+        <option value="5">金曜</option>
+        <option value="6">土曜</option>
+        <option value="0">日曜</option>
+      </select>
+      <button class="btn-edit-point" onclick="openPointModal()">✏️ 変更</button>
+    </div>
+  </div>
+  <div class="candidate-list" id="candidate-list"></div>
+  <div class="point-sub-note" id="point-sub-note"></div>
+</div>
+
+<!-- 賞味期限アラート -->
+<div id="expiry-alert-box">
+  <div class="alert-title">⚠️ 賞味期限が近い・切れているもの</div>
+  <ul class="alert-list" id="expiry-alert-list"></ul>
+</div>
+
+<!-- 入力パネル -->
+<div class="input-panel">
+  <div class="input-row">
+    <input type="text" id="item-input" placeholder="買うものを入力（例：牛乳、ねぎ）" autocomplete="off">
+    <button class="btn-add" onclick="addItemFromInput()">追加</button>
+  </div>
+
+  <!-- 自動訂正候補 -->
+  <div id="suggestion-bar">
+    <span>もしかして：<strong id="suggestion-text"></strong></span>
+    <button class="btn-fix" onclick="applySuggestion()">これで追加</button>
+  </div>
+
+  <div class="sub-controls">
+    <select id="category-select" title="ジャンル">
+      <option value="auto">✨ 自動ジャンル</option>
+      <option value="野菜・果物">🥬 野菜・果物</option>
+      <option value="肉・魚">🥩 肉・魚</option>
+      <option value="冷蔵・乳製品">🥛 冷蔵・乳製品</option>
+      <option value="パン・主食">🍞 パン・主食</option>
+      <option value="調味料・加工品">🧂 調味料・加工品</option>
+      <option value="お菓子・飲料">🥤 お菓子・飲料</option>
+      <option value="日用品">🧻 日用品</option>
+      <option value="その他">📦 その他</option>
+    </select>
+
+    <input type="date" id="expiry-input" class="btn-date" title="賞味期限（任意）">
+
+    <label class="btn-camera">
+      📷 紙メモ撮影
+      <input type="file" accept="image/*" capture="environment" id="camera-input" style="display:none" onchange="handlePhotoUpload(event)">
+    </label>
+  </div>
+</div>
+
+<!-- ワンタップ履歴・定番チップ -->
+<div class="quick-chips-area">
+  <div class="section-label">
+    <span>⚡ ワンタップ追加（よく買うもの・履歴）</span>
+  </div>
+  <div class="chips-scroll" id="quick-chips"></div>
+</div>
+
+<!-- タブ -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('shopping')" id="tab-shopping">🛒 買い物リスト</div>
+  <div class="tab" onclick="switchTab('photos')" id="tab-photos">📷 紙メモ写真 (<span id="photo-count">0</span>)</div>
+  <div class="tab" onclick="switchTab('history')" id="tab-history">🕒 履歴(3ヶ月)</div>
+</div>
+
+<!-- メイン表示エリア -->
+<div class="list-container" id="view-shopping"></div>
+<div class="list-container" id="view-photos" style="display:none;"></div>
+<div class="list-container" id="view-history" style="display:none;"></div>
+
+<!-- ポイント倍率設定モーダル -->
+<div class="modal" id="point-modal" onclick="this.style.display='none'">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <h3 style="margin-top:0;">🏆 よく行くスーパーのポイント倍率設定</h3>
+    <p style="font-size:0.82rem; color:#555; margin-top:0;">
+      今週のチラシや特売日に合わせて曜日ごとの倍率を設定すると、高倍率のスーパーが候補として上がります（夫婦共有にも対応）。
+    </p>
+    <div id="store-settings-form"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+      <button onclick="document.getElementById('point-modal').style.display='none'" style="padding:8px 14px; border-radius:8px; border:1px solid #ccc;">閉じる</button>
+      <button onclick="saveStoreSettings()" style="padding:8px 14px; border-radius:8px; border:none; background:var(--primary); color:white; font-weight:bold;">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 写真拡大モーダル -->
+<div class="modal" id="photo-modal" onclick="this.style.display='none'">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <img id="modal-img" src="">
+    <div style="margin-top:10px; display:flex; justify-content:space-between;">
+      <span id="modal-date" style="font-size:0.85rem; color:#666;"></span>
+      <button onclick="document.getElementById('photo-modal').style.display='none'" style="padding:6px 14px; border-radius:6px; border:1px solid #ccc;">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 夫婦共有（Firebase）設定モーダル -->
+<div class="modal" id="sync-modal" onclick="this.style.display='none'">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <h3 style="margin-top:0;">👫 夫婦でリアルタイム共有</h3>
+    <p style="font-size:0.85rem; color:#555; line-height:1.5;">
+      Firebase Realtime Database の URL を入力すると、ご主人と奥様のスマホでリストや倍率設定が自動同期されます。<br>
+      ※空欄の場合はスマホ本体のみに保存されます。
+    </p>
+    <input type="url" id="firebase-url-input" placeholder="https://xxxx-default-rtdb.firebaseio.com" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:8px; margin-bottom:10px;">
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button onclick="document.getElementById('sync-modal').style.display='none'" style="padding:8px 14px; border-radius:8px; border:1px solid #ccc;">キャンセル</button>
+      <button onclick="saveFirebaseUrl()" style="padding:8px 14px; border-radius:8px; border:none; background:var(--primary); color:white; font-weight:bold;">保存して同期</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const THREE_MONTHS_MS = 90 * 24 * 60 * 60 * 1000;
+  const DEFAULT_CHIPS = ["牛乳", "卵", "食パン", "ネギ", "玉ねぎ", "にんじん", "豚肉", "鶏むね肉", "納豆", "豆腐", "バナナ", "トイレットペーパー"];
+
+  // よく行く6スーパーの初期設定（0:日, 1:月, 2:火, 3:水, 4:木, 5:金, 6:土）
+  const DEFAULT_STORES = [
+    {
+      id: "belc",
+      name: "ベルク",
+      multByDay: { 0: 3, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 },
+      note: "不定期3倍・5倍デー注目（月曜紙製品3倍・金曜お酒3倍）"
+    },
+    {
+      id: "yaoko",
+      name: "ヤオコー",
+      multByDay: { 0: 1, 1: 1, 2: 3, 3: 1, 4: 1, 5: 1, 6: 1 },
+      note: "火曜ポイント3倍DAYやチャージ企画が狙い目"
+    },
+    {
+      id: "kasumi",
+      name: "カスミ",
+      multByDay: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 },
+      note: "KASUMIカード基本2倍／毎月20日・30日は10倍／水・金5%OFF"
+    },
+    {
+      id: "inageya",
+      name: "いなげや",
+      multByDay: { 0: 1, 1: 1, 2: 1, 3: 3, 4: 1, 5: 1, 6: 1 },
+      note: "毎週水曜ポイント3倍デー（月・火98円均一）"
+    },
+    {
+      id: "top",
+      name: "生鮮市場TOP",
+      multByDay: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 },
+      note: "生鮮食品の安さ重視・店舗企画に合わせて倍率変更"
+    },
+    {
+      id: "belx",
+      name: "ベルクス",
+      multByDay: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 },
+      note: "火曜市・日曜朝市や店舗ポイント企画に合わせて倍率変更"
+    }
+  ];
+
+  const TYPO_DICT = {
+    "下ネタネギ": "下仁田ネギ",
+    "しもねたねぎ": "下仁田ネギ",
+    "しもにたねぎ": "下仁田ネギ",
+    "たまねき": "玉ねぎ",
+    "タマネキ": "玉ねぎ",
+    "とまよ": "トマト",
+    "トマヨ": "トマト",
+    "きゅうり": "きゅうり",
+    "きゅーり": "きゅうり",
+    "にんしん": "にんじん",
+    "ニンシン": "にんじん",
+    "じゃかいも": "じゃがいも",
+    "ジャカイモ": "じゃがいも",
+    "ぎゅうにゅ": "牛乳",
+    "ぎゅにゅう": "牛乳",
+    "しょくぱ": "食パン",
+    "といれっとぺーぱ": "トイレットペーパー",
+    "てぃっしゅ": "ティッシュ",
+    "まよねーす": "マヨネーズ",
+    "けちゃっぷ": "ケチャップ",
+    "しょうゆ": "醤油",
+    "さとう": "砂糖",
+    "みそ": "味噌",
+    "なっとう": "納豆",
+    "とうふ": "豆腐",
+    "ぶたにく": "豚肉",
+    "とりにく": "鶏肉",
+    "ぎゅうにく": "牛肉",
+    "きゃべつ": "キャベツ",
+    "れたす": "レタス",
+    "もやし": "もやし",
+    "ばなな": "バナナ",
+    "りんご": "りんご",
+    "たまご": "卵"
+  };
+
+  const CATEGORY_RULES = [
+    { cat: "野菜・果物", words: ["ねぎ", "ネギ", "玉ねぎ", "にんじん", "じゃがいも", "トマト", "きゅうり", "キャベツ", "レタス", "もやし", "ほうれん草", "小松菜", "大根", "白菜", "きのこ", "しめじ", "えのき", "バナナ", "りんご", "みかん", "いちご", "野菜", "果物"] },
+    { cat: "肉・魚", words: ["肉", "豚", "鶏", "牛", "ひき肉", "ベーコン", "ウインナー", "ハム", "魚", "鮭", "さば", "まぐろ", "刺身", "えび", "いか"] },
+    { cat: "冷蔵・乳製品", words: ["牛乳", "卵", "たまご", "豆腐", "納豆", "ヨーグルト", "チーズ", "バター", "マーガリン", "ちくわ", "こんにゃく", "麺", "うどん", "焼きそば"] },
+    { cat: "パン・主食", words: ["パン", "食パン", "米", "お米", "もち", "シリアル", "パスタ", "スパゲッティ"] },
+    { cat: "調味料・加工品", words: ["醤油", "みそ", "味噌", "塩", "砂糖", "油", "サラダ油", "ごま油", "マヨネーズ", "ケチャップ", "ソース", "ドレッシング", "つゆ", "だし", "カレー", "缶詰", "レトルト"] },
+    { cat: "お菓子・飲料", words: ["お茶", "水", "コーヒー", "ジュース", "ビール", "酒", "お菓子", "チョコ", "ポテチ", "アイス", "せんべい"] },
+    { cat: "日用品", words: ["トイレットペーパー", "ティッシュ", "洗剤", "シャンプー", "ボディソープ", "歯磨き", "ラップ", "アルミホイル", "ゴミ袋", "スポンジ", "マスク", "電池"] }
+  ];
+
+  const CATEGORY_ORDER = ["野菜・果物", "肉・魚", "冷蔵・乳製品", "パン・主食", "調味料・加工品", "お菓子・飲料", "日用品", "その他"];
+
+  let appData = {
+    items: [],
+    history: [],
+    photos: [],
+    stores: JSON.parse(JSON.stringify(DEFAULT_STORES))
+  };
+
+  let currentSuggestion = "";
+  let firebaseUrl = localStorage.getItem("kaimono_firebase_url") || "";
+  let syncTimer = null;
+
+  window.addEventListener("DOMContentLoaded", () => {
+    loadData();
+    cleanupOldData();
+    renderAll();
+
+    const input = document.getElementById("item-input");
+    input.focus();
+    input.addEventListener("input", handleInputTyping);
+    input.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") addItemFromInput();
+    });
+
+    if (firebaseUrl) {
+      updateSyncBadge(true);
+      pullFromFirebase();
+      syncTimer = setInterval(pullFromFirebase, 5000);
+    }
+  });
+
+  function loadData() {
+    const saved = localStorage.getItem("kaimono_app_data");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        appData.items = parsed.items || [];
+        appData.history = parsed.history || [];
+        appData.photos = parsed.photos || [];
+        appData.stores = (parsed.stores && parsed.stores.length > 0)
+          ? parsed.stores
+          : JSON.parse(JSON.stringify(DEFAULT_STORES));
+      } catch (e) { console.error(e); }
+    }
+  }
+
+  function saveData(pushToCloud = true) {
+    localStorage.setItem("kaimono_app_data", JSON.stringify(appData));
+    if (pushToCloud && firebaseUrl) {
+      pushToFirebase();
+    }
+  }
+
+  function cleanupOldData() {
+    const now = Date.now();
+    let changed = false;
+
+    const beforeHist = appData.history.length;
+    appData.history = appData.history.filter(h => (now - h.lastUsedAt) < THREE_MONTHS_MS);
+    if (appData.history.length !== beforeHist) changed = true;
+
+    const beforePhotos = appData.photos.length;
+    appData.photos = appData.photos.filter(p => (now - p.createdAt) < THREE_MONTHS_MS);
+    if (appData.photos.length !== beforePhotos) changed = true;
+
+    if (changed) saveData();
+  }
+
+  // ==========================================
+  // ポイント倍率スーパー候補表示＆編集
+  // ==========================================
+  function renderPointCandidates() {
+    const selVal = document.getElementById("day-filter-select").value;
+    const now = new Date();
+    const isToday = (selVal === "auto");
+    const dayIndex = isToday ? now.getDay() : Number(selVal);
+    const dateNum = now.getDate();
+    const dayNames = ["日曜", "月曜", "火曜", "水曜", "木曜", "金曜", "土曜"];
+
+    // 買い物リスト内のジャンル確認（ベルクの月曜紙製品3倍などのヒント用）
+    const activeItems = appData.items.filter(i => !i.checked);
+    const hasPaperGoods = activeItems.some(i => ["トイレットペーパー", "ティッシュ", "キッチンペーパー"].some(w => i.name.includes(w)));
+
+    const ranked = [...appData.stores]
+      .map(s => {
+        let mult = Number((s.multByDay && s.multByDay[dayIndex]) || 1);
+        let extraTag = "";
+
+        // 特定日・リスト連動の自動ボーナス判定
+        if (s.id === "kasumi" && isToday && (dateNum === 20 || dateNum === 30)) {
+          mult = Math.max(mult, 10);
+          extraTag = "20/30日10倍!";
+        }
+        if (s.id === "belc" && dayIndex === 1 && hasPaperGoods && mult < 3) {
+          mult = 3;
+          extraTag = "紙製品3倍";
+        }
+        return { ...s, mult, extraTag };
+      })
+      .sort((a, b) => b.mult - a.mult);
+
+    const topMult = ranked[0] ? ranked[0].mult : 1;
+    const listEl = document.getElementById("candidate-list");
+    const noteEl = document.getElementById("point-sub-note");
+    listEl.innerHTML = "";
+
+    ranked.forEach((s) => {
+      const isTop = (s.mult === topMult && s.mult > 1);
+      const pill = document.createElement("div");
+      pill.className = "candidate-pill" + (isTop ? " top-pick" : "");
+      const icon = isTop ? "👑 " : "";
+      const tag = s.extraTag ? `(${s.extraTag})` : "";
+      pill.innerHTML = `${icon}${escapeHtml(s.name)} <span class="mult-badge">${s.mult}倍${tag}</span>`;
+      listEl.appendChild(pill);
+    });
+
+    const topStores = ranked.filter(s => s.mult === topMult);
+    const topNames = topStores.map(s => `${s.name}（${s.mult}倍）`).join("・");
+    const topNotes = topStores.filter(s => s.note).map(s => `【${s.name}】${s.note}`).join(" ／ ");
+
+    noteEl.textContent = `${dayNames[dayIndex]}のおすすめ候補：${topNames}${topNotes ? " — " + topNotes : ""}`;
+  }
+
+  function openPointModal() {
+    const form = document.getElementById("store-settings-form");
+    form.innerHTML = "";
+    const days = ["日", "月", "火", "水", "木", "金", "土"];
+
+    appData.stores.forEach(s => {
+      const box = document.createElement("div");
+      box.className = "store-edit-box";
+      let selectsHtml = `<div class="day-grid">`;
+      for (let d = 0; d < 7; d++) {
+        const cur = (s.multByDay && s.multByDay[d]) || 1;
+        selectsHtml += `
+          <div>
+            <div>${days[d]}</div>
+            <select id="mult-${s.id}-${d}">
+              ${[1, 2, 3, 4, 5, 10].map(m => `<option value="${m}" ${cur === m ? "selected" : ""}>${m}倍</option>`).join("")}
+            </select>
+          </div>
+        `;
+      }
+      selectsHtml += `</div>`;
+
+      box.innerHTML = `
+        <div class="store-edit-header">
+          <span class="store-edit-name">${escapeHtml(s.name)}</span>
+        </div>
+        ${selectsHtml}
+        <input type="text" id="note-${s.id}" value="${escapeHtml(s.note || "")}" placeholder="お得メモ（例：今週は日曜5倍デー）" style="width:100%; padding:6px 8px; border:1px solid #ccc; border-radius:6px; font-size:0.85rem;">
+      `;
+      form.appendChild(box);
+    });
+
+    document.getElementById("point-modal").style.display = "flex";
+  }
+
+  function saveStoreSettings() {
+    appData.stores.forEach(s => {
+      if (!s.multByDay) s.multByDay = {};
+      for (let d = 0; d < 7; d++) {
+        const el = document.getElementById(`mult-${s.id}-${d}`);
+        if (el) s.multByDay[d] = Number(el.value);
+      }
+      const noteEl = document.getElementById(`note-${s.id}`);
+      if (noteEl) s.note = noteEl.value.trim();
+    });
+    saveData();
+    renderPointCandidates();
+    document.getElementById("point-modal").style.display = "none";
+  }
+
+  // ==========================================
+  // 自動訂正候補 & ジャンル自動判別
+  // ==========================================
+  function handleInputTyping(e) {
+    const val = e.target.value.trim();
+    const bar = document.getElementById("suggestion-bar");
+    if (!val) {
+      bar.style.display = "none";
+      return;
+    }
+
+    let match = TYPO_DICT[val];
+    if (!match) {
+      const histMatch = appData.history.find(h => h.name.startsWith(val) && h.name !== val);
+      if (histMatch) match = histMatch.name;
+    }
+
+    if (match && match !== val) {
+      currentSuggestion = match;
+      document.getElementById("suggestion-text").textContent = match;
+      bar.style.display = "flex";
+    } else {
+      bar.style.display = "none";
+    }
+  }
+
+  function applySuggestion() {
+    if (!currentSuggestion) return;
+    document.getElementById("item-input").value = currentSuggestion;
+    document.getElementById("suggestion-bar").style.display = "none";
+    addItemFromInput();
+  }
+
+  function detectCategory(name) {
+    for (const rule of CATEGORY_RULES) {
+      if (rule.words.some(w => name.includes(w))) {
+        return rule.cat;
+      }
+    }
+    return "その他";
+  }
+
+  // ==========================================
+  // アイテム追加・操作
+  // ==========================================
+  function addItemFromInput() {
+    const input = document.getElementById("item-input");
+    const rawName = input.value.trim();
+    if (!rawName) return;
+
+    const selectedCat = document.getElementById("category-select").value;
+    const expiry = document.getElementById("expiry-input").value;
+
+    addItem(rawName, selectedCat === "auto" ? null : selectedCat, expiry);
+
+    input.value = "";
+    document.getElementById("expiry-input").value = "";
+    document.getElementById("suggestion-bar").style.display = "none";
+    input.focus();
+  }
+
+  function addItem(name, manualCategory = null, expiry = "") {
+    const existing = appData.items.find(i => i.name === name && !i.checked);
+    if (existing) {
+      if (expiry) existing.expiry = expiry;
+      saveData();
+      renderAll();
+      return;
+    }
+
+    const hist = appData.history.find(h => h.name === name);
+    const category = manualCategory || (hist ? hist.category : detectCategory(name));
+
+    appData.items.push({
+      id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+      name,
+      category,
+      checked: false,
+      expiry: expiry || "",
+      createdAt: Date.now()
+    });
+
+    if (hist) {
+      hist.lastUsedAt = Date.now();
+      hist.count = (hist.count || 1) + 1;
+      hist.category = category;
+    } else {
+      appData.history.unshift({
+        name,
+        category,
+        lastUsedAt: Date.now(),
+        count: 1
+      });
+    }
+
+    saveData();
+    renderAll();
+  }
+
+  function toggleCheck(id) {
+    const item = appData.items.find(i => i.id === id);
+    if (!item) return;
+    item.checked = !item.checked;
+    saveData();
+    renderAll();
+  }
+
+  function deleteItem(id) {
+    appData.items = appData.items.filter(i => i.id !== id);
+    saveData();
+    renderAll();
+  }
+
+  function clearCheckedItems() {
+    appData.items = appData.items.filter(i => !i.checked);
+    saveData();
+    renderAll();
+  }
+
+  function quickSetExpiry(id, daysFromNow) {
+    const item = appData.items.find(i => i.id === id);
+    if (!item) return;
+    const d = new Date();
+    d.setDate(d.getDate() + daysFromNow);
+    item.expiry = d.toISOString().split("T")[0];
+    saveData();
+    renderAll();
+  }
+
+  // ==========================================
+  // 紙のメモ カメラ撮影＆自動圧縮保存
+  // ==========================================
+  function handlePhotoUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement("canvas");
+        const maxW = 900;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxW) {
+          h = Math.round(h * (maxW / w));
+          w = maxW;
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+        appData.photos.unshift({
+          id: Date.now().toString(),
+          dataUrl: compressedDataUrl,
+          createdAt: Date.now()
+        });
+        saveData();
+        renderAll();
+        switchTab("photos");
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  }
+
+  function deletePhoto(id) {
+    if (!confirm("このメモ写真を削除しますか？")) return;
+    appData.photos = appData.photos.filter(p => p.id !== id);
+    saveData();
+    renderAll();
+  }
+
+  function openPhotoModal(dataUrl, timestamp) {
+    document.getElementById("modal-img").src = dataUrl;
+    document.getElementById("modal-date").textContent = "撮影日時: " + new Date(timestamp).toLocaleString("ja-JP");
+    document.getElementById("photo-modal").style.display = "flex";
+  }
+
+  // ==========================================
+  // 画面描画
+  // ==========================================
+  function renderAll() {
+    renderPointCandidates();
+    renderExpiryAlerts();
+    renderQuickChips();
+    renderShoppingList();
+    renderPhotos();
+    renderHistory();
+  }
+
+  function renderExpiryAlerts() {
+    const box = document.getElementById("expiry-alert-box");
+    const list = document.getElementById("expiry-alert-list");
+    list.innerHTML = "";
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const alerts = [];
+    appData.items.forEach(item => {
+      if (!item.expiry) return;
+      const exp = new Date(item.expiry + "T00:00:00");
+      const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 3) {
+        alerts.push({ name: item.name, diffDays, expiry: item.expiry });
+      }
+    });
+
+    if (alerts.length === 0) {
+      box.style.display = "none";
+      return;
+    }
+
+    let hasExpired = false;
+    alerts.forEach(a => {
+      const li = document.createElement("li");
+      if (a.diffDays < 0) {
+        hasExpired = true;
+        li.textContent = `${a.name}（期限切れ！ ${a.expiry}）`;
+      } else if (a.diffDays === 0) {
+        hasExpired = true;
+        li.textContent = `${a.name}（今日が賞味期限！）`;
+      } else {
+        li.textContent = `${a.name}（あと${a.diffDays}日 / ${a.expiry}まで）`;
+      }
+      list.appendChild(li);
+    });
+
+    box.className = hasExpired ? "danger" : "";
+    box.style.display = "block";
+  }
+
+  function renderQuickChips() {
+    const container = document.getElementById("quick-chips");
+    container.innerHTML = "";
+
+    const freqNames = [...appData.history]
+      .sort((a, b) => (b.count || 1) - (a.count || 1))
+      .map(h => h.name);
+    const combined = [...new Set([...freqNames, ...DEFAULT_CHIPS])].slice(0, 18);
+
+    combined.forEach(name => {
+      const btn = document.createElement("button");
+      btn.className = "chip";
+      btn.textContent = "+ " + name;
+      btn.onclick = () => addItem(name);
+      container.appendChild(btn);
+    });
+  }
+
+  function renderShoppingList() {
+    const container = document.getElementById("view-shopping");
+    container.innerHTML = "";
+
+    if (appData.items.length === 0) {
+      container.innerHTML = `<div class="empty-msg">買い物リストは空です 🎉<br>上の入力欄かワンタップボタンで追加できます</div>`;
+      return;
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    CATEGORY_ORDER.forEach(cat => {
+      const groupItems = appData.items.filter(i => i.category === cat);
+      if (groupItems.length === 0) return;
+
+      groupItems.sort((a, b) => Number(a.checked) - Number(b.checked));
+
+      const groupDiv = document.createElement("div");
+      groupDiv.className = "category-group";
+      groupDiv.innerHTML = `<div class="category-header"><span>${cat}</span><span>${groupItems.filter(i=>!i.checked).length}件</span></div>`;
+
+      groupItems.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "memo-item" + (item.checked ? " checked" : "");
+
+        let expiryHtml = "";
+        if (item.expiry) {
+          const exp = new Date(item.expiry + "T00:00:00");
+          const diff = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+          let cls = "expiry-tag";
+          let label = `期限:${item.expiry.slice(5)}`;
+          if (diff < 0) { cls += " expired"; label = `期限切れ(${item.expiry.slice(5)})`; }
+          else if (diff <= 3) { cls += " soon"; label = `あと${diff}日(${item.expiry.slice(5)})`; }
+          expiryHtml = `<span class="${cls}">${label}</span>`;
+        } else {
+          expiryHtml = `
+            <span style="color:#1976d2; text-decoration:underline;" onclick="event.stopPropagation(); quickSetExpiry('${item.id}', 3)">+3日期限</span>
+            <span style="color:#1976d2; text-decoration:underline;" onclick="event.stopPropagation(); quickSetExpiry('${item.id}', 7)">+1週間</span>
+          `;
+        }
+
+        row.innerHTML = `
+          <div class="check-circle" onclick="toggleCheck('${item.id}')">${item.checked ? "✓" : ""}</div>
+          <div class="item-body" onclick="toggleCheck('${item.id}')">
+            <div class="item-name">${escapeHtml(item.name)}</div>
+            <div class="item-meta">${expiryHtml}</div>
+          </div>
+          <button class="btn-del" onclick="deleteItem('${item.id}')" title="削除">✕</button>
+        `;
+        groupDiv.appendChild(row);
+      });
+
+      container.appendChild(groupDiv);
+    });
+
+    if (appData.items.some(i => i.checked)) {
+      const clearBtn = document.createElement("button");
+      clearBtn.textContent = "🧹 チェック済みをまとめて消す";
+      clearBtn.style.cssText = "width:100%; padding:12px; background:#eceff1; border:none; border-radius:10px; color:#455a64; font-weight:bold; cursor:pointer;";
+      clearBtn.onclick = clearCheckedItems;
+      container.appendChild(clearBtn);
+    }
+  }
+
+  function renderPhotos() {
+    document.getElementById("photo-count").textContent = appData.photos.length;
+    const container = document.getElementById("view-photos");
+    container.innerHTML = "";
+
+    if (appData.photos.length === 0) {
+      container.innerHTML = `<div class="empty-msg">📷「紙メモ撮影」ボタンから<br>手書きメモやチラシを撮って残せます</div>`;
+      return;
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "photo-grid";
+
+    appData.photos.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "photo-card";
+      const dStr = new Date(p.createdAt).toLocaleDateString("ja-JP", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      card.innerHTML = `
+        <img src="${p.dataUrl}" onclick="openPhotoModal('${p.dataUrl}', ${p.createdAt})">
+        <div class="photo-footer">
+          <span>${dStr}</span>
+          <button class="btn-del" onclick="deletePhoto('${p.id}')">🗑️</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+    container.appendChild(grid);
+  }
+
+  function renderHistory() {
+    const container = document.getElementById("view-history");
+    container.innerHTML = "";
+
+    if (appData.history.length === 0) {
+      container.innerHTML = `<div class="empty-msg">過去の履歴はまだありません<br>（保存された履歴は3ヶ月で自動消去されます）</div>`;
+      return;
+    }
+
+    const info = document.createElement("div");
+    info.style.cssText = "font-size:0.8rem; color:#666; margin-bottom:8px; text-align:center;";
+    info.textContent = "※タップすると買い物リストに即追加（3ヶ月で自動削除）";
+    container.appendChild(info);
+
+    const card = document.createElement("div");
+    card.className = "category-group";
+
+    appData.history.forEach(h => {
+      const row = document.createElement("div");
+      row.className = "memo-item";
+      const dStr = new Date(h.lastUsedAt).toLocaleDateString("ja-JP");
+      row.innerHTML = `
+        <div class="item-body" onclick="addItem('${escapeHtml(h.name)}', '${h.category}'); switchTab('shopping');">
+          <div class="item-name">＋ ${escapeHtml(h.name)}</div>
+          <div class="item-meta"><span>${h.category}</span><span>最終: ${dStr}</span></div>
+        </div>
+      `;
+      card.appendChild(row);
+    });
+    container.appendChild(card);
+  }
+
+  function switchTab(tabName) {
+    ["shopping", "photos", "history"].forEach(t => {
+      document.getElementById("view-" + t).style.display = (t === tabName) ? "block" : "none";
+      document.getElementById("tab-" + t).classList.toggle("active", t === tabName);
+    });
+  }
+
+  function openSyncModal() {
+    document.getElementById("firebase-url-input").value = firebaseUrl;
+    document.getElementById("sync-modal").style.display = "flex";
+  }
+
+  function saveFirebaseUrl() {
+    let url = document.getElementById("firebase-url-input").value.trim();
+    if (url.endsWith("/")) url = url.slice(0, -1);
+    firebaseUrl = url;
+    localStorage.setItem("kaimono_firebase_url", firebaseUrl);
+    document.getElementById("sync-modal").style.display = "none";
+
+    if (firebaseUrl) {
+      updateSyncBadge(true);
+      pushToFirebase();
+      if (!syncTimer) syncTimer = setInterval(pullFromFirebase, 5000);
+    } else {
+      updateSyncBadge(false);
+      if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+    }
+  }
+
+  function updateSyncBadge(connected) {
+    const el = document.getElementById("sync-status");
+    el.textContent = connected ? "👫 共有ON" : "📱 端末保存";
+  }
+
+  async function pushToFirebase() {
+    if (!firebaseUrl) return;
+    try {
+      await fetch(`${firebaseUrl}/kaimono_shared.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(appData)
+      });
+    } catch (e) { console.error("Sync push error:", e); }
+  }
+
+  async function pullFromFirebase() {
+    if (!firebaseUrl) return;
+    try {
+      const res = await fetch(`${firebaseUrl}/kaimono_shared.json`);
+      const remote = await res.json();
+      if (remote && typeof remote === "object") {
+        appData.items = remote.items || [];
+        appData.history = remote.history || [];
+        appData.photos = remote.photos || [];
+        if (remote.stores && remote.stores.length > 0) appData.stores = remote.stores;
+        saveData(false);
+        renderAll();
+      }
+    } catch (e) { console.error("Sync pull error:", e); }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+  }
+</script>
+</body>
+</html>
