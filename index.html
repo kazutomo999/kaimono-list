@@ -42,18 +42,99 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.12);
       gap: 6px;
     }
-    header h1 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
-    .header-actions { display: flex; gap: 6px; align-items: center; }
+    header h1 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 5px; }
+    .header-actions { display: flex; gap: 5px; align-items: center; }
     .header-btn {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       background: rgba(255,255,255,0.25);
-      padding: 5px 9px;
+      padding: 5px 8px;
       border-radius: 12px;
       cursor: pointer;
       white-space: nowrap;
       border: none;
       color: white;
       font-weight: bold;
+    }
+
+    /* 買い物リクエスト＆出動可否ステータスカード */
+    #request-status-card {
+      background: #e8f5e9;
+      border: 2px solid #66bb6a;
+      margin: 10px 12px;
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      display: none;
+    }
+    #request-status-card.pending {
+      background: #e3f2fd;
+      border-color: #2196f3;
+    }
+    #request-status-card.declined {
+      background: #ffebee;
+      border-color: #ef5350;
+    }
+    .req-header {
+      font-weight: bold;
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .req-detail {
+      font-size: 0.85rem;
+      color: #444;
+      margin-bottom: 10px;
+    }
+    .req-btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-accept {
+      flex: 1;
+      background: #2e7d32;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn-decline {
+      flex: 1;
+      background: #d32f2f;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    /* 通知許可バナー */
+    #notif-permission-bar {
+      background: #fff3e0;
+      border-bottom: 1px solid #ffe0b2;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-notif-enable {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      cursor: pointer;
     }
 
     /* ポイント倍率スーパー候補カード */
@@ -444,10 +525,30 @@
 <header>
   <h1>🛒 パッと買い物メモ</h1>
   <div class="header-actions">
-    <button class="header-btn" onclick="openPointModal()">🏆 倍率設定</button>
+    <button class="header-btn" onclick="syncNowManual()" title="今すぐ同期">🔄 同期</button>
+    <button class="header-btn" onclick="openPointModal()">🏆 倍率</button>
     <button class="header-btn" id="sync-status" onclick="openSyncModal()">📱 端末保存</button>
   </div>
 </header>
+
+<!-- 通知許可案内バー -->
+<div id="notif-permission-bar">
+  <span>🔔 相手がメモを書いたら通知を受け取りますか？</span>
+  <button class="btn-notif-enable" onclick="requestBrowserNotification()">通知をONにする</button>
+</div>
+
+<!-- 買い物リクエスト通知＆行ける/断る選択カード -->
+<div id="request-status-card">
+  <div class="req-header">
+    <span id="req-title">📩 買い物リクエスト</span>
+    <span id="req-time" style="font-size:0.75rem; color:#666;"></span>
+  </div>
+  <div class="req-detail" id="req-detail"></div>
+  <div class="req-btn-row" id="req-action-buttons">
+    <button class="btn-accept" onclick="respondToRequest('accepted')">🛒 買い物に行ける！</button>
+    <button class="btn-decline" onclick="respondToRequest('declined')">🙏 今回はムリ</button>
+  </div>
+</div>
 
 <!-- ポイント倍率スーパー候補 -->
 <div id="point-store-card">
@@ -561,10 +662,9 @@
 <!-- 夫婦共有（Firebase）設定モーダル -->
 <div class="modal" id="sync-modal" onclick="this.style.display='none'">
   <div class="modal-content" onclick="event.stopPropagation()">
-    <h3 style="margin-top:0;">👫 夫婦でリアルタイム共有</h3>
+    <h3 style="margin-top:0;">👫 夫婦で共有（省電力モード）</h3>
     <p style="font-size:0.85rem; color:#555; line-height:1.5;">
-      Firebase Realtime Database の URL を入力すると、ご主人と奥様のスマホでリストや倍率設定が自動同期されます。<br>
-      ※空欄の場合はスマホ本体のみに保存されます。
+      Firebase Realtime Database の URL を入力すると、画面を開いたときや操作したときだけ同期します（定期バックグラウンド通信なし）。
     </p>
     <input type="url" id="firebase-url-input" placeholder="https://xxxx-default-rtdb.firebaseio.com" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:8px; margin-bottom:10px;">
     <div style="display:flex; gap:8px; justify-content:flex-end;">
@@ -578,81 +678,32 @@
   const THREE_MONTHS_MS = 90 * 24 * 60 * 60 * 1000;
   const DEFAULT_CHIPS = ["牛乳", "卵", "食パン", "ネギ", "玉ねぎ", "にんじん", "豚肉", "鶏むね肉", "納豆", "豆腐", "バナナ", "トイレットペーパー"];
 
-  // よく行く6スーパーの初期設定（0:日, 1:月, 2:火, 3:水, 4:木, 5:金, 6:土）
+  let myDeviceId = localStorage.getItem("kaimono_device_id");
+  if (!myDeviceId) {
+    myDeviceId = "dev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    localStorage.setItem("kaimono_device_id", myDeviceId);
+  }
+  let lastSeenEventId = localStorage.getItem("kaimono_last_seen_event") || "";
+
   const DEFAULT_STORES = [
-    {
-      id: "belc",
-      name: "ベルク",
-      multByDay: { 0: 3, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 },
-      note: "不定期3倍・5倍デー注目（月曜紙製品3倍・金曜お酒3倍）"
-    },
-    {
-      id: "yaoko",
-      name: "ヤオコー",
-      multByDay: { 0: 1, 1: 1, 2: 3, 3: 1, 4: 1, 5: 1, 6: 1 },
-      note: "火曜ポイント3倍DAYやチャージ企画が狙い目"
-    },
-    {
-      id: "kasumi",
-      name: "カスミ",
-      multByDay: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 },
-      note: "KASUMIカード基本2倍／毎月20日・30日は10倍／水・金5%OFF"
-    },
-    {
-      id: "inageya",
-      name: "いなげや",
-      multByDay: { 0: 1, 1: 1, 2: 1, 3: 3, 4: 1, 5: 1, 6: 1 },
-      note: "毎週水曜ポイント3倍デー（月・火98円均一）"
-    },
-    {
-      id: "top",
-      name: "生鮮市場TOP",
-      multByDay: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 },
-      note: "生鮮食品の安さ重視・店舗企画に合わせて倍率変更"
-    },
-    {
-      id: "belx",
-      name: "ベルクス",
-      multByDay: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 },
-      note: "火曜市・日曜朝市や店舗ポイント企画に合わせて倍率変更"
-    }
+    { id: "belc", name: "ベルク", multByDay: { 0: 3, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, note: "不定期3倍・5倍デー注目（月曜紙製品3倍・金曜お酒3倍）" },
+    { id: "yaoko", name: "ヤオコー", multByDay: { 0: 1, 1: 1, 2: 3, 3: 1, 4: 1, 5: 1, 6: 1 }, note: "火曜ポイント3倍DAYやチャージ企画が狙い目" },
+    { id: "kasumi", name: "カスミ", multByDay: { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2 }, note: "KASUMIカード基本2倍／毎月20日・30日は10倍／水・金5%OFF" },
+    { id: "inageya", name: "いなげや", multByDay: { 0: 1, 1: 1, 2: 1, 3: 3, 4: 1, 5: 1, 6: 1 }, note: "毎週水曜ポイント3倍デー（月・火98円均一）" },
+    { id: "top", name: "生鮮市場TOP", multByDay: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, note: "生鮮食品の安さ重視・店舗企画に合わせて倍率変更" },
+    { id: "belx", name: "ベルクス", multByDay: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, note: "火曜市・日曜朝市や店舗ポイント企画に合わせて倍率変更" }
   ];
 
   const TYPO_DICT = {
-    "下ネタネギ": "下仁田ネギ",
-    "しもねたねぎ": "下仁田ネギ",
-    "しもにたねぎ": "下仁田ネギ",
-    "たまねき": "玉ねぎ",
-    "タマネキ": "玉ねぎ",
-    "とまよ": "トマト",
-    "トマヨ": "トマト",
-    "きゅうり": "きゅうり",
-    "きゅーり": "きゅうり",
-    "にんしん": "にんじん",
-    "ニンシン": "にんじん",
-    "じゃかいも": "じゃがいも",
-    "ジャカイモ": "じゃがいも",
-    "ぎゅうにゅ": "牛乳",
-    "ぎゅにゅう": "牛乳",
-    "しょくぱ": "食パン",
-    "といれっとぺーぱ": "トイレットペーパー",
-    "てぃっしゅ": "ティッシュ",
-    "まよねーす": "マヨネーズ",
-    "けちゃっぷ": "ケチャップ",
-    "しょうゆ": "醤油",
-    "さとう": "砂糖",
-    "みそ": "味噌",
-    "なっとう": "納豆",
-    "とうふ": "豆腐",
-    "ぶたにく": "豚肉",
-    "とりにく": "鶏肉",
-    "ぎゅうにく": "牛肉",
-    "きゃべつ": "キャベツ",
-    "れたす": "レタス",
-    "もやし": "もやし",
-    "ばなな": "バナナ",
-    "りんご": "りんご",
-    "たまご": "卵"
+    "下ネタネギ": "下仁田ネギ", "しもねたねぎ": "下仁田ネギ", "しもにたねぎ": "下仁田ネギ",
+    "たまねき": "玉ねぎ", "タマネキ": "玉ねぎ", "とまよ": "トマト", "トマヨ": "トマト",
+    "きゅうり": "きゅうり", "きゅーり": "きゅうり", "にんしん": "にんじん", "ニンシン": "にんじん",
+    "じゃかいも": "じゃがいも", "ジャカイモ": "じゃがいも", "ぎゅうにゅ": "牛乳", "ぎゅにゅう": "牛乳",
+    "しょくぱ": "食パン", "といれっとぺーぱ": "トイレットペーパー", "てぃっしゅ": "ティッシュ",
+    "まよねーす": "マヨネーズ", "けちゃっぷ": "ケチャップ", "しょうゆ": "醤油", "さとう": "砂糖",
+    "みそ": "味噌", "なっとう": "納豆", "とうふ": "豆腐", "ぶたにく": "豚肉",
+    "とりにく": "鶏肉", "ぎゅうにく": "牛肉", "きゃべつ": "キャベツ", "れたす": "レタス",
+    "もやし": "もやし", "ばなな": "バナナ", "りんご": "りんご", "たまご": "卵"
   };
 
   const CATEGORY_RULES = [
@@ -671,16 +722,17 @@
     items: [],
     history: [],
     photos: [],
-    stores: JSON.parse(JSON.stringify(DEFAULT_STORES))
+    stores: JSON.parse(JSON.stringify(DEFAULT_STORES)),
+    latestEvent: null
   };
 
   let currentSuggestion = "";
   let firebaseUrl = localStorage.getItem("kaimono_firebase_url") || "";
-  let syncTimer = null;
 
   window.addEventListener("DOMContentLoaded", () => {
     loadData();
     cleanupOldData();
+    checkNotificationUI();
     renderAll();
 
     const input = document.getElementById("item-input");
@@ -692,10 +744,30 @@
 
     if (firebaseUrl) {
       updateSyncBadge(true);
+      // 画面を開いたときだけ同期
       pullFromFirebase();
-      syncTimer = setInterval(pullFromFirebase, 5000);
     }
+
+    // 画面が前面に戻ったとき（アプリ再表示・画面オン）だけ同期
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && firebaseUrl) {
+        pullFromFirebase();
+      }
+    });
+    window.addEventListener("focus", () => {
+      if (firebaseUrl) {
+        pullFromFirebase();
+      }
+    });
   });
+
+  function syncNowManual() {
+    if (!firebaseUrl) {
+      openSyncModal();
+      return;
+    }
+    pullFromFirebase();
+  }
 
   function loadData() {
     const saved = localStorage.getItem("kaimono_app_data");
@@ -708,12 +780,14 @@
         appData.stores = (parsed.stores && parsed.stores.length > 0)
           ? parsed.stores
           : JSON.parse(JSON.stringify(DEFAULT_STORES));
+        appData.latestEvent = parsed.latestEvent || null;
       } catch (e) { console.error(e); }
     }
   }
 
   function saveData(pushToCloud = true) {
     localStorage.setItem("kaimono_app_data", JSON.stringify(appData));
+    // 操作したときだけ同期
     if (pushToCloud && firebaseUrl) {
       pushToFirebase();
     }
@@ -735,6 +809,105 @@
   }
 
   // ==========================================
+  // 通知機能＆「買い物に行ける / 断る」選択
+  // ==========================================
+  function checkNotificationUI() {
+    if ("Notification" in window && Notification.permission !== "granted") {
+      document.getElementById("notif-permission-bar").style.display = "flex";
+    } else {
+      document.getElementById("notif-permission-bar").style.display = "none";
+    }
+  }
+
+  function requestBrowserNotification() {
+    if (!("Notification" in window)) {
+      alert("このブラウザは通知に対応していません。");
+      return;
+    }
+    Notification.requestPermission().then(perm => {
+      checkNotificationUI();
+      if (perm === "granted") {
+        new Notification("パッと買い物メモ", {
+          body: "相手が買い物リストを追加するとここに通知が届きます！"
+        });
+      }
+    });
+  }
+
+  function triggerDeviceNotification(title, bodyText) {
+    if (navigator.vibrate) {
+      navigator.vibrate([200, 100, 200]);
+    }
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification(title, {
+          body: bodyText,
+          tag: "kaimono-sync-alert"
+        });
+      } catch (e) { console.error(e); }
+    }
+  }
+
+  function renderRequestStatus() {
+    const card = document.getElementById("request-status-card");
+    const titleEl = document.getElementById("req-title");
+    const timeEl = document.getElementById("req-time");
+    const detailEl = document.getElementById("req-detail");
+    const btnRow = document.getElementById("req-action-buttons");
+
+    const ev = appData.latestEvent;
+    const activeCount = appData.items.filter(i => !i.checked).length;
+
+    if (!ev || activeCount === 0) {
+      card.style.display = "none";
+      return;
+    }
+
+    card.style.display = "block";
+    const tStr = new Date(ev.time).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+    timeEl.textContent = tStr;
+    const isFromMe = (ev.byDevice === myDeviceId);
+
+    if (ev.type === "added") {
+      if (isFromMe) {
+        card.className = "pending";
+        titleEl.textContent = "📤 買い物リストを共有中";
+        detailEl.textContent = `「${ev.itemName}」などを追加しました（相手の返事待ち）`;
+        btnRow.style.display = "none";
+      } else {
+        card.className = "pending";
+        titleEl.textContent = "🔔 相手が買い物リストを追加しました！";
+        detailEl.textContent = `追加：「${ev.itemName}」（残り${activeCount}点）— 買い物に行けますか？`;
+        btnRow.style.display = "flex";
+      }
+    } else if (ev.type === "accepted") {
+      card.className = "";
+      titleEl.textContent = isFromMe ? "✅ 「買い物に行ける！」と返信しました" : "🎉 相手が「買い物に行ける！」と回答しました";
+      detailEl.textContent = `買い物リスト（残り${activeCount}点）の買い出しOKです！`;
+      btnRow.style.display = "none";
+    } else if (ev.type === "declined") {
+      card.className = "declined";
+      titleEl.textContent = isFromMe ? "🙏 「今回はムリ」と返信しました" : "🙇 相手から「今回はムリ（行けない）」と返信がありました";
+      detailEl.textContent = `別の日に行くか、もう一方が対応します（残り${activeCount}点）`;
+      btnRow.style.display = "none";
+    }
+  }
+
+  function respondToRequest(status) {
+    appData.latestEvent = {
+      id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      type: status,
+      byDevice: myDeviceId,
+      itemName: "",
+      time: Date.now()
+    };
+    lastSeenEventId = appData.latestEvent.id;
+    localStorage.setItem("kaimono_last_seen_event", lastSeenEventId);
+    saveData(true);
+    renderRequestStatus();
+  }
+
+  // ==========================================
   // ポイント倍率スーパー候補表示＆編集
   // ==========================================
   function renderPointCandidates() {
@@ -745,7 +918,6 @@
     const dateNum = now.getDate();
     const dayNames = ["日曜", "月曜", "火曜", "水曜", "木曜", "金曜", "土曜"];
 
-    // 買い物リスト内のジャンル確認（ベルクの月曜紙製品3倍などのヒント用）
     const activeItems = appData.items.filter(i => !i.checked);
     const hasPaperGoods = activeItems.some(i => ["トイレットペーパー", "ティッシュ", "キッチンペーパー"].some(w => i.name.includes(w)));
 
@@ -754,7 +926,6 @@
         let mult = Number((s.multByDay && s.multByDay[dayIndex]) || 1);
         let extraTag = "";
 
-        // 特定日・リスト連動の自動ボーナス判定
         if (s.id === "kasumi" && isToday && (dateNum === 20 || dateNum === 30)) {
           mult = Math.max(mult, 10);
           extraTag = "20/30日10倍!";
@@ -816,7 +987,7 @@
           <span class="store-edit-name">${escapeHtml(s.name)}</span>
         </div>
         ${selectsHtml}
-        <input type="text" id="note-${s.id}" value="${escapeHtml(s.note || "")}" placeholder="お得メモ（例：今週は日曜5倍デー）" style="width:100%; padding:6px 8px; border:1px solid #ccc; border-radius:6px; font-size:0.85rem;">
+        <input type="text" id="note-${s.id}" value="${escapeHtml(s.note || "")}" placeholder="お得メモ" style="width:100%; padding:6px 8px; border:1px solid #ccc; border-radius:6px; font-size:0.85rem;">
       `;
       form.appendChild(box);
     });
@@ -934,7 +1105,17 @@
       });
     }
 
-    saveData();
+    appData.latestEvent = {
+      id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      type: "added",
+      byDevice: myDeviceId,
+      itemName: name,
+      time: Date.now()
+    };
+    lastSeenEventId = appData.latestEvent.id;
+    localStorage.setItem("kaimono_last_seen_event", lastSeenEventId);
+
+    saveData(true);
     renderAll();
   }
 
@@ -998,6 +1179,17 @@
           dataUrl: compressedDataUrl,
           createdAt: Date.now()
         });
+
+        appData.latestEvent = {
+          id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          type: "added",
+          byDevice: myDeviceId,
+          itemName: "📷 紙メモ写真",
+          time: Date.now()
+        };
+        lastSeenEventId = appData.latestEvent.id;
+        localStorage.setItem("kaimono_last_seen_event", lastSeenEventId);
+
         saveData();
         renderAll();
         switchTab("photos");
@@ -1025,6 +1217,7 @@
   // 画面描画
   // ==========================================
   function renderAll() {
+    renderRequestStatus();
     renderPointCandidates();
     renderExpiryAlerts();
     renderQuickChips();
@@ -1241,10 +1434,8 @@
     if (firebaseUrl) {
       updateSyncBadge(true);
       pushToFirebase();
-      if (!syncTimer) syncTimer = setInterval(pullFromFirebase, 5000);
     } else {
       updateSyncBadge(false);
-      if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
     }
   }
 
@@ -1274,6 +1465,32 @@
         appData.history = remote.history || [];
         appData.photos = remote.photos || [];
         if (remote.stores && remote.stores.length > 0) appData.stores = remote.stores;
+
+        if (remote.latestEvent && remote.latestEvent.id !== lastSeenEventId) {
+          lastSeenEventId = remote.latestEvent.id;
+          localStorage.setItem("kaimono_last_seen_event", lastSeenEventId);
+
+          if (remote.latestEvent.byDevice !== myDeviceId) {
+            if (remote.latestEvent.type === "added") {
+              triggerDeviceNotification(
+                "🛒 買い物メモが追加されました",
+                `「${remote.latestEvent.itemName}」が追加されました。買い物に行けますか？`
+              );
+            } else if (remote.latestEvent.type === "accepted") {
+              triggerDeviceNotification(
+                "✅ 買い物OKの返事が来ました",
+                "相手が「買い物に行ける！」を選択しました。"
+              );
+            } else if (remote.latestEvent.type === "declined") {
+              triggerDeviceNotification(
+                "🙏 今回はムリの返事が来ました",
+                "相手が「今回はムリ」を選択しました。"
+              );
+            }
+          }
+        }
+        appData.latestEvent = remote.latestEvent || null;
+
         saveData(false);
         renderAll();
       }
